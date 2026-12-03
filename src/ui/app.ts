@@ -83,7 +83,8 @@ export function startApp() {
       if (t === tab) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     }
-    $('tuningBtn').style.visibility = tab === 'takt' ? 'hidden' : '';
+    // Das Metronom hängt weder von Instrument noch von Stimmung ab
+    for (const id of ['instSeg', 'tuningBtn']) $(id).style.visibility = tab === 'takt' ? 'hidden' : '';
     if (tab !== 'akkorde') chords.stopListen();
     if (tab === 'stimmen') void enterTuner();
     else {
