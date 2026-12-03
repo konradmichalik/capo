@@ -57,7 +57,7 @@ New instruments and tunings are data in `src/core/instruments.ts`.
 
 No audio, setting or usage data leaves the device. The app makes no requests to third parties, and the font is bundled. Settings are validated when read, so a damaged `localStorage` entry falls back to defaults.
 
-`public/_headers` lists the response headers a static host should send (Content Security Policy, Permissions Policy, cache rules). The file format is the one Netlify and Cloudflare Pages read. Other hosts need the same values in their own configuration.
+`public/_headers` lists the response headers a static host should send (Content Security Policy, Permissions Policy, cache rules). The file format is the one Netlify and Cloudflare Pages read. Other hosts need the same values in their own configuration. GitHub Pages cannot set custom response headers, so these protections do not apply there.
 
 ## 🧑‍💻 Contributing
 
@@ -68,3 +68,7 @@ npm run preview # serve dist/ locally
 ```
 
 Core logic is written test first. A bug fix starts with a failing test, for example a regression case in `tests/voicings.test.ts`. There are no browser tests yet. The audio paths were verified by hand with a simulated microphone.
+
+## ⭐ License
+
+[MIT](LICENSE). The bundled font and icons keep their own licenses, see [`public/third-party-notices.txt`](public/third-party-notices.txt).

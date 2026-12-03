@@ -199,3 +199,19 @@ dialog::backdrop {
   height: 34px;
   padding: 0;
 }
+.about {
+  padding-block: 14px;
+  font-size: 14px;
+  color: var(--ink2);
+}
+.about p {
+  margin: 0 0 8px;
+}
+.about p:last-child {
+  margin: 0;
+}
+.about a {
+  color: var(--ink);
+  min-height: 24px;
+  display: inline-block;
+}
