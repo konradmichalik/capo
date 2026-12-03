@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#EFEEEA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141414" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="capo">
+<title>capo – Stimmgerät, Akkorde &amp; Takt</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+</head>
+<body>
+<div class="app" id="app">
+  <div class="top">
+    <div class="seg" role="group" aria-label="Instrument" id="instSeg"></div>
+    <button type="button" class="ibtn" id="openSettings" aria-label="Stimmung und Einstellungen"><svg class="i" aria-hidden="true"><use href="#i-adjust"/></svg></button>
+  </div>
+  <button type="button" class="tuning" id="tuningBtn" aria-label="Stimmung wählen"><b id="tuningName"></b><span id="tuningNotes"></span><svg class="i" aria-hidden="true" style="width:14px;height:14px;color:var(--ink2)"><use href="#i-down"/></svg></button>
+
+  <section class="view on idle" id="v-tuner" aria-labelledby="h-tuner">
+<h1 class="sr" id="h-tuner">Stimmgerät</h1>
+    <div class="readout">
+      <span class="badge" id="badge"><svg class="i" aria-hidden="true" style="width:14px;height:14px;stroke-width:3"><use href="#i-check"/></svg>Gestimmt</span>
+      <div class="note"><svg class="burst" id="burst" viewBox="0 0 260 260" aria-hidden="true"><path d="M130 8v18M130 234v18M8 130h18M234 130h18M44 44l13 13M203 203l13 13M216 44l-13 13M57 203l-13 13"/></svg><span class="l" id="noteL">–</span><span class="o" id="noteO"></span></div>
+      <div class="meas"><span class="c" id="cents"></span><span class="h" id="hz"></span></div>
+      <p class="msg" id="msg">Zupf eine Saite</p>
+<p class="sr" id="sr" role="status"></p>
+    </div>
+    <div class="scale">
+      <svg viewBox="0 0 350 66" role="img" aria-label="Abweichung in Cent" id="scaleSvg">
+        <rect class="zone" x="158" y="10" width="34" height="26" rx="3"/>
+        <path d="M5 34H345" stroke="var(--ink)" stroke-width="1.2"/>
+        <path d="M5 14v20M90 14v20M175 10v24M260 14v20M345 14v20" stroke="var(--ink)" stroke-width="1.4"/>
+        <path d="M22 25v9M39 25v9M56 25v9M73 25v9M107 25v9M124 25v9M141 25v9M158 25v9M192 25v9M209 25v9M226 25v9M243 25v9M277 25v9M294 25v9M311 25v9M328 25v9" stroke="var(--tick)"/>
+        <g class="needle" id="needle"><path d="M175 2V44" stroke-width="2.5" stroke-linecap="round"/><circle cx="175" cy="44" r="4"/></g>
+        <g font-size="12" fill="var(--ink2)" font-family="Instrument Sans, sans-serif"><text x="5" y="62">−50</text><text x="90" y="62" text-anchor="middle">−25</text><text x="175" y="62" text-anchor="middle" fill="var(--ink)" font-weight="600">0</text><text x="260" y="62" text-anchor="middle">+25</text><text x="345" y="62" text-anchor="end">+50</text></g>
+      </svg>
+    </div>
+    <div class="keys" id="keys"></div>
+    <div class="row">
+      <button type="button" class="tbtn mode" id="modeBtn"><span class="dot"></span><span id="modeTxt"></span></button>
+      <button type="button" class="tbtn" id="refBtn"><svg class="i" aria-hidden="true"><use href="#i-volume"/></svg>Referenzton</button>
+    </div>
+  </section>
+
+  <section class="view chords" id="v-chords" aria-labelledby="h-chords">
+<h1 class="sr" id="h-chords">Akkorde</h1>
+    <label class="sr" for="q">Akkord suchen</label>
+<div class="qrow"><div class="search"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="q" aria-describedby="qHint" type="search" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Akkord suchen" aria-label="Akkord suchen"><button type="button" class="ibtn" id="clearQ" style="border:0;width:40px;height:40px" aria-label="Eingabe löschen"><svg class="i" aria-hidden="true" style="width:16px;height:16px;color:var(--ink2)"><use href="#i-x"/></svg></button></div><button type="button" class="ibtn ear" id="earBtn" aria-pressed="false" aria-label="Akkord per Mikrofon erkennen"><svg class="i" aria-hidden="true"><use href="#i-ear"/></svg></button></div>
+    <p class="hint" id="qHint">z. B. dm, F#7, Bbmaj7 – oder tippe aufs Ohr und spiel den Akkord</p>
+    <div class="listen" id="listen" hidden aria-live="polite"><div class="bars" id="bars"></div><div class="bl" id="barLabels"></div>
+      <div class="dline"><b id="detName">Spiel einen Akkord …</b><span id="detConf"></span></div></div>
+    <div id="chordOut"></div>
+    <p class="label" id="chipsLabel">Häufige Akkorde</p>
+    <div class="chips" id="chips"></div>
+  </section>
+
+  <section class="view" id="v-metro" aria-labelledby="h-metro">
+<h1 class="sr" id="h-metro">Metronom</h1>
+    <div class="metro">
+      <svg class="pend" viewBox="0 0 240 132" aria-hidden="true">
+        <path d="M20 118a110 110 0 0 1 200 0" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="2 8"/>
+        <g class="arm" id="arm"><path d="M120 124V18" stroke-width="3" stroke-linecap="round"/><circle cx="120" cy="40" r="9"/></g>
+        <circle cx="120" cy="124" r="6" fill="var(--ink)"/>
+      </svg>
+      <div class="bpm"><span id="bpm">96</span><small>BPM</small></div>
+      <p class="tname" id="tname">Andante</p>
+      <div class="beats" id="beats"></div>
+    </div>
+    <div class="bpmrow"><button type="button" class="ibtn" id="bpmM" aria-label="Langsamer">−</button><input type="range" id="bpmR" min="30" max="240" step="1" aria-label="Tempo"><button type="button" class="ibtn" id="bpmP" aria-label="Schneller">+</button></div>
+    <div class="mrow"><div class="seg" role="group" aria-label="Taktart" id="meterSeg"></div><button type="button" class="obtn" id="tapBtn" style="padding:0 18px">Tippen</button></div>
+    <button type="button" class="pbtn go" id="metroBtn"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span>Start</span></button>
+  </section>
+
+  <nav aria-label="Bereiche">
+    <a href="#stimmen" id="nav-stimmen"><svg class="i" aria-hidden="true"><use href="#i-gauge"/></svg>Stimmen</a>
+    <a href="#akkorde" id="nav-akkorde"><svg class="i" aria-hidden="true"><use href="#i-music"/></svg>Akkorde</a>
+    <a href="#takt" id="nav-takt"><svg class="i" aria-hidden="true"><use href="#i-metro"/></svg>Takt</a>
+  </nav>
+</div>
+
+<div class="start" id="start" role="dialog" aria-modal="true" aria-labelledby="startTitle">
+  <div class="in">
+    <p style="margin:0;font-size:17px;font-weight:600;letter-spacing:-.01em">capo</p>
+    <div class="hero">
+      <div class="mic" aria-hidden="true"><span class="r"></span><span class="r r2"></span><span class="r r3"></span><span class="c"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg></span></div>
+      <h1 id="startTitle">Zupf einfach los.</h1>
+      <p id="startTxt" role="alert">Die App erkennt die Saite von selbst. Das Mikrofon läuft nur, solange das Stimmgerät sichtbar ist. Der Ton wird nicht gespeichert oder gesendet, nur deine Einstellungen bleiben auf diesem Gerät.</p>
+    </div>
+    <p class="label" style="margin-top:0">Was stimmst du?</p>
+    <div class="picks" id="picks"></div>
+    <button type="button" class="pbtn go" id="startBtn"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg>Mikrofon freigeben</button>
+    <button type="button" class="lnk" id="chordsOnly">Nur Akkorde ansehen</button>
+  </div>
+</div>
+
+<dialog id="sheet" aria-labelledby="sheetTitle">
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="top"><h2 id="sheetTitle">Stimmung</h2><button type="button" class="ibtn" id="closeSheet" aria-label="Schließen"><svg class="i" aria-hidden="true" style="width:16px;height:16px"><use href="#i-x"/></svg></button></div>
+    <div class="seg" role="group" aria-label="Instrument" id="instSeg2" style="margin-top:16px;align-self:flex-start;display:inline-flex"></div>
+    <p class="label" style="margin-top:20px">Stimmungen</p>
+    <div class="card" role="radiogroup" aria-label="Stimmungen" id="tuneList"></div>
+    <p class="label" style="margin-top:20px"><label for="custom">Eigene Stimmung</label></p>
+    <form class="addrow" id="addForm"><input id="custom" aria-describedby="addErr" placeholder="z. B. C G D G B D" autocomplete="off" autocapitalize="characters"><button type="submit" class="pbtn">Hinzufügen</button></form>
+    <p class="err" id="addErr" role="alert"></p>
+    <p class="label" style="margin-top:8px">Einstellungen</p>
+    <div class="card">
+      <div class="set"><span>Kammerton A4</span><div class="step"><button type="button" id="a4m" aria-label="Kammerton senken">−</button><span id="a4v"></span><button type="button" id="a4p" aria-label="Kammerton erhöhen">+</button></div></div>
+      <div class="set"><span>Notenname Bb</span><div class="seg small" role="group" aria-label="Notenname für B"><button type="button" id="ger1" aria-label="Deutsch: H und B">H</button><button type="button" id="ger0" aria-label="Englisch: B und Bb">B</button></div></div>
+      <div class="set"><span>Vorzeichen</span><div class="seg small" role="group" aria-label="Vorzeichen"><button type="button" id="acc0" aria-label="Kreuz">♯</button><button type="button" id="acc1" aria-label="Be">♭</button></div></div>
+      <div class="set" id="installRow" hidden><span>Als App</span><button type="button" class="obtn" id="installBtn" style="padding:0 18px" hidden>Installieren</button><span class="muted" id="installHint" style="font-size:13px;text-align:right;max-width:60%"></span></div>
+      <div class="set"><span>Linkshänder</span><button type="button" class="sw" role="switch" id="lefty" aria-checked="false" aria-label="Linkshänder"><span></span></button></div>
+    </div>
+  </div>
+</dialog>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- Tabler Icons (MIT) -->
+  <symbol id="i-adjust" viewBox="0 0 24 24"><path d="M12 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M4 6h8M16 6h4M6 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M4 12h2M10 12h10M15 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M4 18h11M19 18h1"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6l6 -6"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 6l-6 6l6 6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 6l6 6l-6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5l10 -10"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6l-12 12M6 6l12 12"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M21 21l-6 -6"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24"><path d="M15 8a5 5 0 0 1 0 8M17.7 5a9 9 0 0 1 0 14M6 15h-2a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h2l3.5 -4.5a.8 .8 0 0 1 1.5 .5v14a.8 .8 0 0 1 -1.5 .5l-3.5 -4.5"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M13.41 10.59l2.59 -2.59M7 12a5 5 0 0 1 5 -5"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M3 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0M13 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0M9 17v-13h10v13M9 8h10"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><path d="M9 5a3 3 0 0 1 3 -3a3 3 0 0 1 3 3v5a3 3 0 0 1 -3 3a3 3 0 0 1 -3 -3zM5 10a7 7 0 0 0 14 0M8 21h8M12 17v4"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13 -8z" fill="currentColor"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6zM8 11v-4a4 4 0 1 1 8 0v4"/></symbol>
+  <symbol id="i-ear" viewBox="0 0 24 24"><path d="M6 10a7 7 0 1 1 13 3.6a10 10 0 0 1 -2 2a8 8 0 0 0 -2 3a4.5 4.5 0 0 1 -6.8 1.4M10 10a3 3 0 1 1 5 2.2"/></symbol>
+  <symbol id="i-metro" viewBox="0 0 24 24"><path d="M14.153 8.188l-.72 -3.236a2.493 2.493 0 0 0 -4.867 0l-3.025 13.614a2 2 0 0 0 1.952 2.434h7.014a2 2 0 0 0 1.952 -2.434l-.524 -2.357M11 14l9 -13M19 3a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><path d="M6 6h12v12h-12z" fill="currentColor"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/></symbol>
+</svg>
+<div class="toast" id="toast" role="status" hidden><span>Neue Version bereit.</span><button type="button" id="toastReload">Aktualisieren</button></div>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

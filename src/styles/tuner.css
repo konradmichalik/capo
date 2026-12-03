@@ -1,0 +1,256 @@
+.readout {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 240px;
+  position: relative;
+}
+.badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--ok-soft);
+  color: var(--ok-text);
+  font-size: 14px;
+  font-weight: 600;
+  visibility: hidden;
+}
+.badge.on {
+  visibility: visible;
+}
+.note {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  line-height: 1;
+}
+.note .l {
+  font-size: clamp(120px, 40vw, 168px);
+  font-weight: 400;
+  letter-spacing: -0.04em;
+}
+.note .o {
+  font-size: 28px;
+  font-weight: 500;
+  color: var(--ink2);
+  margin: 22px 0 0 4px;
+}
+.idle .note {
+  opacity: 0.18;
+}
+.meas {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  font-variant-numeric: tabular-nums;
+  min-height: 30px;
+}
+.meas .c {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--signal-text);
+}
+.meas .h {
+  color: var(--ink2);
+}
+.ok .meas .c {
+  color: var(--ok-text);
+}
+.msg {
+  margin: 8px 0 0;
+  color: var(--ink2);
+  text-align: center;
+  min-height: 22px;
+}
+.burst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 260px;
+  height: 260px;
+  margin: -130px 0 0 -130px;
+  stroke: var(--ok);
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0;
+  pointer-events: none;
+}
+.scale {
+  padding: 0 0 24px;
+}
+.scale svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.zone {
+  fill: var(--track);
+}
+.ok .zone {
+  fill: var(--ok-soft);
+}
+.idle .needle {
+  opacity: 0.25;
+}
+.needle path {
+  stroke: var(--signal);
+}
+.needle circle {
+  fill: var(--signal);
+}
+.ok .needle path {
+  stroke: var(--ok);
+}
+.ok .needle circle {
+  fill: var(--ok);
+}
+.keys {
+  display: flex;
+  justify-content: center;
+  gap: clamp(6px, 2.4vw, 22px);
+}
+.key {
+  position: relative;
+  width: min(56px, 14vw);
+  aspect-ratio: 1;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: transparent;
+  font-weight: 600;
+  font-size: 17px;
+  display: grid;
+  place-items: center;
+}
+.key:active {
+  transform: scale(0.92);
+}
+.key.hit {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--on-ink);
+}
+.key.hit::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 999px;
+  border: 2px solid var(--signal);
+}
+.ok .key.hit {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: var(--on-ok);
+}
+.ok .key.hit::after {
+  border-color: var(--ok);
+}
+.key.done {
+  border-color: var(--ok);
+}
+.key .chk,
+.key .lock {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  display: none;
+  place-items: center;
+  color: var(--on-ok);
+}
+.key .chk {
+  top: -2px;
+  right: -2px;
+  background: var(--ok);
+}
+.key .lock {
+  bottom: -4px;
+  right: -4px;
+  width: 20px;
+  height: 20px;
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.key.done .chk {
+  display: grid;
+}
+.key.locked .lock {
+  display: grid;
+}
+.key.locked {
+  border-width: 2px;
+  border-color: var(--ink);
+}
+.key.next:not(.hit) {
+  border-style: dashed;
+  border-color: var(--ink2);
+}
+@keyframes nudge {
+  0%,
+  80%,
+  100% {
+    transform: none;
+  }
+  88% {
+    transform: translateY(-4px);
+  }
+}
+.key svg.i {
+  width: 10px;
+  height: 10px;
+  stroke-width: 3.5;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 12px;
+  gap: 8px;
+}
+.tbtn {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  font-size: 14px;
+}
+.mode {
+  color: var(--ink2);
+  font-weight: 500;
+  white-space: nowrap;
+}
+input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  display: none;
+}
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--signal);
+  flex: none;
+}
+.chromatic .keys {
+  opacity: 0.35;
+}
+@media (max-height: 700px) {
+  .note .l {
+    font-size: 112px;
+  }
+  .readout {
+    min-height: 180px;
+  }
+  .scale {
+    padding-bottom: 14px;
+  }
+}

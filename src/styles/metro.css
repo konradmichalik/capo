@@ -1,0 +1,118 @@
+.metro {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 300px;
+}
+.pend {
+  width: min(240px, 64vw);
+  height: auto;
+  overflow: visible;
+}
+.pend .arm {
+  transform-origin: 120px 124px;
+  transform: rotate(-26deg);
+}
+.pend .arm path {
+  stroke: var(--signal);
+}
+.pend .arm circle {
+  fill: var(--signal);
+}
+.bpm {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  line-height: 1;
+  margin-top: 10px;
+}
+.bpm span {
+  font-size: clamp(88px, 30vw, 128px);
+  font-weight: 400;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.bpm small {
+  font-size: 17px;
+  color: var(--ink2);
+  font-weight: 600;
+}
+.tname {
+  margin: 4px 0 0;
+  color: var(--ink2);
+}
+.beats {
+  display: flex;
+  gap: 12px;
+  margin-top: 22px;
+  min-height: 22px;
+}
+.beats i {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+}
+.beats i.on {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.beats i.acc.on {
+  background: var(--signal);
+  border-color: var(--signal);
+}
+.bpmrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+.bpmrow input {
+  flex: 1;
+  -webkit-appearance: none;
+  appearance: none;
+  height: 44px;
+  background: transparent;
+}
+.bpmrow input::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--line);
+}
+.bpmrow input::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--line);
+}
+.bpmrow input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 28px;
+  height: 28px;
+  margin-top: -12px;
+  border-radius: 999px;
+  background: var(--ink);
+  border: 0;
+}
+.bpmrow input::-moz-range-thumb {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--ink);
+  border: 0;
+}
+.mrow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+.mrow .seg button {
+  padding: 0 12px;
+}
+.go.on {
+  background: var(--signal);
+  color: var(--on-signal);
+}

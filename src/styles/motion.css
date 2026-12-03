@@ -1,0 +1,161 @@
+@media (prefers-reduced-motion: no-preference) {
+  .seg button {
+    transition:
+      background 0.2s var(--ease),
+      color 0.2s;
+  }
+  .badge.on {
+    animation: pop 0.5s var(--pop) both;
+  }
+  .note {
+    transition: opacity 0.3s;
+  }
+  .burst.go {
+    animation: burst 0.9s ease-out;
+  }
+  .zone {
+    transition: fill 0.3s;
+  }
+  .needle {
+    transition: opacity 0.3s;
+  }
+  .key {
+    transition:
+      background 0.2s,
+      border-color 0.2s,
+      color 0.2s,
+      transform 0.15s var(--ease);
+  }
+  .key.hit::after {
+    animation: ping 1.6s ease-out infinite;
+  }
+  .key.done .chk {
+    animation: pop 0.4s var(--pop);
+  }
+  .key.next:not(.hit) {
+    animation: nudge 2.4s ease-in-out infinite;
+  }
+  .listening .dot {
+    animation: blink 1.2s ease-in-out infinite;
+  }
+  .chip {
+    transition:
+      background 0.2s,
+      color 0.2s,
+      transform 0.15s var(--ease);
+  }
+  .dg .fd {
+    animation: drop 0.55s var(--pop) both;
+  }
+  .ear[aria-pressed="true"]::after {
+    animation: ping 1.6s ease-out infinite;
+  }
+  .bars i {
+    transition:
+      height 0.12s linear,
+      background 0.25s;
+  }
+  .pend .arm {
+    transition-property: transform;
+    transition-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  }
+  .beats i {
+    transition: background 0.08s;
+  }
+  .beats i.on {
+    animation: pop 0.3s var(--pop);
+  }
+  dialog[open] {
+    animation: up 0.35s var(--ease);
+  }
+  .radio {
+    transition: border 0.2s var(--pop);
+  }
+  .sw {
+    transition: background 0.2s;
+  }
+  .sw span {
+    transition: transform 0.25s var(--pop);
+  }
+  .mic .r {
+    animation: ping2 2.4s ease-out infinite;
+  }
+  .mic .r2 {
+    animation-delay: 0.8s;
+  }
+  .mic .r3 {
+    animation-delay: 1.6s;
+  }
+  @keyframes ping {
+    0% {
+      transform: scale(1);
+      opacity: 0.55;
+    }
+    100% {
+      transform: scale(1.6);
+      opacity: 0;
+    }
+  }
+  @keyframes ping2 {
+    0% {
+      transform: scale(1);
+      opacity: 0.6;
+    }
+    100% {
+      transform: scale(2.1);
+      opacity: 0;
+    }
+  }
+  @keyframes blink {
+    50% {
+      opacity: 0.25;
+    }
+  }
+  @keyframes pop {
+    0% {
+      transform: scale(0.4);
+      opacity: 0;
+    }
+    60% {
+      transform: scale(1.12);
+      opacity: 1;
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+  @keyframes burst {
+    0% {
+      transform: scale(0.6);
+      opacity: 0;
+    }
+    25% {
+      opacity: 1;
+    }
+    100% {
+      transform: scale(1.25);
+      opacity: 0;
+    }
+  }
+  @keyframes drop {
+    0% {
+      transform: translateY(-14px) scale(0.3);
+      opacity: 0;
+    }
+    70% {
+      transform: translateY(0) scale(1.1);
+      opacity: 1;
+    }
+    100% {
+      transform: none;
+    }
+  }
+  @keyframes up {
+    from {
+      transform: translateY(100%);
+    }
+    to {
+      transform: none;
+    }
+  }
+}

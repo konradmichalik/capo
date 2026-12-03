@@ -1,0 +1,136 @@
+.start {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  z-index: 5;
+  display: flex;
+  justify-content: center;
+}
+.start[hidden] {
+  display: none;
+}
+.start .in {
+  width: 100%;
+  max-width: 520px;
+  display: flex;
+  flex-direction: column;
+  padding: calc(env(safe-area-inset-top) + 28px) 20px calc(env(safe-area-inset-bottom) + 24px);
+  overflow-y: auto;
+}
+.hero {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.mic {
+  position: relative;
+  width: 120px;
+  height: 120px;
+}
+.mic > span {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+}
+.mic .r {
+  border: 2px solid var(--signal);
+}
+.mic .c {
+  background: var(--ink);
+  color: var(--on-ink);
+  display: grid;
+  place-items: center;
+}
+.mic .c svg.i {
+  width: 48px;
+  height: 48px;
+}
+.hero h1 {
+  margin: 56px 0 0;
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.hero p {
+  margin: 10px 0 0;
+  color: var(--ink2);
+  max-width: 320px;
+}
+.picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 10px;
+}
+.pick {
+  height: 72px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: transparent;
+  text-align: left;
+  padding: 0 14px;
+}
+.pick[aria-pressed="true"] {
+  border: 2px solid var(--ink);
+  background: var(--surface);
+}
+.pick b {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+}
+.pick span {
+  display: block;
+  font-size: 13px;
+  color: var(--ink2);
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.go {
+  margin-top: 20px;
+  height: 56px;
+  font-size: 16px;
+  width: 100%;
+}
+.lnk {
+  margin-top: 6px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--ink2);
+  width: 100%;
+}
+.hero p.warn {
+  color: var(--signal-text);
+}
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 84px);
+  transform: translateX(-50%);
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 6px 6px 18px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--on-ink);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+}
+.toast[hidden] {
+  display: none;
+}
+.toast button {
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--on-ink);
+  color: var(--ink);
+  font-weight: 600;
+}
