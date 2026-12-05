@@ -10,6 +10,9 @@ function walk(dir: string): string[] {
   });
 }
 
+/** Liegen in dist/, werden von der App aber nie angefragt. _headers fehlt auf Hosts, die es auswerten, und ließe cache.addAll() scheitern. */
+const NOT_PRECACHED = new Set(['sw.js', '_headers', 'third-party-notices.txt']);
+
 /** Schreibt dist/sw.js mit der Liste aller gebauten Dateien. Die Version ist ein Hash über deren Inhalt. */
 function serviceWorker(): Plugin {
   let root = process.cwd();
@@ -24,11 +27,11 @@ function serviceWorker(): Plugin {
     closeBundle() {
       const files = walk(outDir)
         .map((f) => relative(outDir, f))
-        .filter((f) => f !== 'sw.js' && !f.endsWith('.map'))
+        .filter((f) => !NOT_PRECACHED.has(f) && !f.endsWith('.map'))
         .sort();
       const hash = createHash('sha256');
       for (const f of files) hash.update(f).update(readFileSync(join(outDir, f)));
-      const precache = ['./', ...files.map((f) => `./${f}`)];
+      const precache = files.map((f) => `./${f}`);
       const tpl = readFileSync(join(root, 'src/sw.template.js'), 'utf8');
       const out = tpl
         .replace('__VERSION__', hash.digest('hex').slice(0, 12))
