@@ -17,7 +17,7 @@ import {
   midiToFreq,
   parseChord,
   pcLabel,
-  toneNames,
+  toneNameByPc,
   voicings,
 } from '../core';
 import type { Store } from '../state/store';
@@ -105,9 +105,7 @@ export function createChords(store: Store) {
     }
     vIdx = Math.min(vIdx, vs.length - 1);
     const spelling = spellingOf(s, tuning);
-    const names = new Map(
-      toneNames(chord).map((n, i) => [(chord.rootPc + (chord.type.iv[i] as number)) % 12, n]),
-    );
+    const names = toneNameByPc(chord);
     const tones = chordTones(chord)
       .map((pc) => display(names.get(pc) ?? '', s.german))
       .join(' · ');
@@ -161,7 +159,7 @@ export function createChords(store: Store) {
       $('listen').hidden = false;
       return;
     }
-    earTap = tapMic(EAR_FFT, 0.55);
+    earTap = tapMic({ fftSize: EAR_FFT, smoothing: 0.55 });
     if (!earTap) {
       releaseMic(EAR_OWNER);
       return;

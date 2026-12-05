@@ -2,7 +2,7 @@ import { acquireMic, type MicResult, type MicTap, releaseMic, tapMic } from '../
 import { PitchTracker } from '../audio/pitch-tracker';
 import { isSounding, pluck } from '../audio/synth';
 import { dropWake, wantWake } from '../audio/wake';
-import { midiToFreq, pcLabel } from '../core';
+import { midiToFreq, octaveOf, pcLabel, type Spelling } from '../core';
 import type { Store } from '../state/store';
 import { $, esc, icon, prefersReducedMotion } from './dom';
 import { midisOf, notesLabel, spellingOf, tuningOf } from './selectors';
@@ -37,18 +37,28 @@ export function createTuner(store: Store) {
   const reduced = prefersReducedMotion();
 
   const state = () => store.get();
-  const midis = () => midisOf(tuningOf(state()));
-  const label = (pc: number) => pcLabel(pc, spellingOf(state()));
+  // Pro Frame gebraucht, ändern sich aber nur mit den Einstellungen: reset() und refresh() leiten sie neu ab
+  let strings: number[] = [];
+  let spelling: Spelling = { flats: false, german: false };
+  const label = (pc: number) => pcLabel(pc, spelling);
+
+  function sync() {
+    const s = state();
+    const t = tuningOf(s);
+    strings = midisOf(t);
+    spelling = spellingOf(s, t);
+  }
+  sync();
 
   function nextUntuned(): number | null {
-    const n = midis().length;
+    const n = strings.length;
     for (let i = 0; i < n; i++) if (!tuned.has(i)) return i;
     return null;
   }
 
   /** Die Tasten bleiben bestehen und werden nur aktualisiert, sonst verliert der Tastaturfokus sein Ziel. */
   function renderKeys() {
-    const m = midis();
+    const m = strings;
     const next = nextUntuned();
     const chromatic = state().chromatic;
     const names = m.map((midi) => label(midi % 12));
@@ -78,7 +88,7 @@ export function createTuner(store: Store) {
       btn.setAttribute('aria-pressed', String(locked === i));
       btn.setAttribute(
         'aria-label',
-        `Saite ${names[i]}${Math.floor(midi / 12) - 1}${tuned.has(i) ? ', gestimmt' : ''}${locked === i ? ', fixiert' : ''}`,
+        `Saite ${names[i]}${octaveOf(midi)}${tuned.has(i) ? ', gestimmt' : ''}${locked === i ? ', fixiert' : ''}`,
       );
     });
     keys.style.flexDirection = state().lefty ? 'row-reverse' : 'row';
@@ -88,7 +98,7 @@ export function createTuner(store: Store) {
     const s = state();
     view.classList.toggle('chromatic', s.chromatic);
     const done = tuned.size;
-    const total = midis().length;
+    const total = strings.length;
     const text = s.chromatic
       ? 'Chromatisch'
       : locked !== null
@@ -121,9 +131,9 @@ export function createTuner(store: Store) {
       const n = nextUntuned();
       if (state().chromatic) return 'Sauber getroffen';
       if (n === null) return 'Alle Saiten gestimmt, viel Spaß!';
-      return `Weiter mit der ${label((midis()[n] as number) % 12)}-Saite`;
+      return `Weiter mit der ${label((strings[n] as number) % 12)}-Saite`;
     }
-    if (far) return `Weit daneben, Ziel ist ${label(ref % 12)}${Math.floor(ref / 12) - 1}`;
+    if (far) return `Weit daneben, Ziel ist ${label(ref % 12)}${octaveOf(ref)}`;
     const dir = c > 0 ? 'hoch' : 'tief';
     const act = c > 0 ? 'lockern' : 'spannen';
     return Math.abs(c) > 20 ? `Zu ${dir}, Saite ${act}` : `Etwas zu ${dir}, leicht ${act}`;
@@ -139,15 +149,18 @@ export function createTuner(store: Store) {
     hasSignal = false;
     const n = nextUntuned();
     const chromatic = state().chromatic;
-    $('msg').textContent = !active
-      ? 'Mikrofon ist aus'
-      : chromatic || n === null
-        ? 'Zupf eine Saite'
-        : `Zupf die ${label((midis()[n] as number) % 12)}-Saite`;
+    setText(
+      'msg',
+      !active
+        ? 'Mikrofon ist aus'
+        : chromatic || n === null
+          ? 'Zupf eine Saite'
+          : `Zupf die ${label((strings[n] as number) % 12)}-Saite`,
+    );
     setText('noteL', '–');
     setText('noteO', '');
-    $('cents').textContent = '';
-    $('hz').textContent = '';
+    setText('cents', '');
+    setText('hz', '');
     renderKeys();
     renderMode();
   }
@@ -167,7 +180,7 @@ export function createTuner(store: Store) {
   }
 
   function show(midi: number, freq: number, now: number) {
-    const m = midis();
+    const m = strings;
     const s = state();
     let ref: number;
     let idx: number | null = null;
@@ -194,10 +207,10 @@ export function createTuner(store: Store) {
     }
     view.classList.remove('idle');
     setText('noteL', label(shownNote % 12));
-    setText('noteO', String(Math.floor(shownNote / 12) - 1));
+    setText('noteO', String(octaveOf(shownNote)));
     const c = Math.round(cents);
-    $('cents').textContent = Math.abs(c) <= 1 ? '±0 ct' : `${c > 0 ? '+' : '−'}${Math.abs(c)} ct`;
-    $('hz').textContent = `${freq.toFixed(1).replace('.', ',')} Hz`;
+    setText('cents', Math.abs(c) <= 1 ? '±0 ct' : `${c > 0 ? '+' : '−'}${Math.abs(c)} ct`);
+    setText('hz', `${freq.toFixed(1).replace('.', ',')} Hz`);
     wantCents = Math.max(-50, Math.min(50, cents));
     if (Math.abs(cents) <= IN_TUNE_CENTS) {
       if (!okSince) okSince = now;
@@ -219,8 +232,8 @@ export function createTuner(store: Store) {
       $('badge').classList.remove('on');
     }
     const msg = message(cents, far, ref);
-    $('msg').textContent = msg;
-    announce(`${label(shownNote % 12)}${Math.floor(shownNote / 12) - 1}: ${msg}`, now);
+    setText('msg', msg);
+    announce(`${label(shownNote % 12)}${octaveOf(shownNote)}: ${msg}`, now);
   }
 
   function resetTuning() {
@@ -228,13 +241,14 @@ export function createTuner(store: Store) {
     locked = null;
     target = null;
     hasSignal = false;
-    tracker?.reconfigure(midis(), state().a4);
+    sync();
+    tracker?.reconfigure(strings, state().a4);
     renderHeader();
     showIdle();
   }
 
   function retune() {
-    tracker?.reconfigure(midis(), state().a4);
+    tracker?.reconfigure(strings, state().a4);
   }
 
   function stopAudio() {
@@ -256,9 +270,8 @@ export function createTuner(store: Store) {
     renderMode();
   });
   $('refBtn').addEventListener('click', () => {
-    const m = midis();
     const i = locked ?? target ?? nextUntuned() ?? 0;
-    pluck(midiToFreq(m[i] as number, state().a4));
+    pluck(midiToFreq(strings[i] as number, state().a4));
   });
   $('modeBtn').addEventListener('click', () => {
     locked = null;
@@ -283,12 +296,12 @@ export function createTuner(store: Store) {
         return { ok: false, reason: 'cancelled' };
       }
       if (!res.ok) return res;
-      tap = tapMic(2048);
+      tap = tapMic({ band: true });
       if (!tap) {
         releaseMic(OWNER);
         return { ok: false, reason: 'failed' };
       }
-      tracker = new PitchTracker(tap.analyser, midis(), state().a4);
+      tracker = new PitchTracker(tap, strings, state().a4);
       active = true;
       view.classList.add('listening');
       wantWake(OWNER);
@@ -326,6 +339,7 @@ export function createTuner(store: Store) {
       const dt = Math.min(0.05, (t - lastT) / 1000 || 0.016);
       lastT = t;
       if (reduced) {
+        if (shownCents === wantCents) return;
         shownCents = wantCents;
       } else {
         const settled = Math.abs(wantCents - shownCents) < 0.01 && Math.abs(vel) < 0.01;
@@ -341,6 +355,7 @@ export function createTuner(store: Store) {
     retune,
     /** Nur Beschriftungen und Spiegelung neu zeichnen. */
     refresh() {
+      sync();
       renderHeader();
       renderKeys();
       renderMode();

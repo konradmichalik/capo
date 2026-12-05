@@ -185,6 +185,8 @@
 .bars {
   height: 88px;
   align-items: end;
+  /* Die Balken ändern laufend ihre Höhe: das Layout bleibt in diesem Kasten */
+  contain: layout paint;
 }
 .bars i {
   display: block;

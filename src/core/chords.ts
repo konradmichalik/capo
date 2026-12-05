@@ -1,4 +1,13 @@
-import { display, LETTER_PC, LETTERS, letterPc, type ParseOptions, parseLetter, pcName } from './notes';
+import {
+  display,
+  LETTER_PC,
+  LETTERS,
+  letterPc,
+  type ParseOptions,
+  parseLetter,
+  pcName,
+  wrapPc,
+} from './notes';
 
 export interface ChordType {
   id: string;
@@ -71,8 +80,6 @@ const DEGREE: Record<number, number> = {
   14: 1,
 };
 
-const wrapPc = (n: number) => ((n % 12) + 12) % 12;
-
 export function makeChord(rootName: string, type: ChordType): Chord {
   const m = /^([A-G])([#b]?)$/.exec(rootName) as RegExpExecArray;
   const p = parseLetter(m[1] as string, m[2] as string);
@@ -110,6 +117,10 @@ export function toneNames(c: Chord): string[] {
     return (LETTERS[letter] as string) + (acc === 1 ? '#' : acc === -1 ? 'b' : '');
   });
 }
+
+/** Tonklasse → korrekt geschriebener Tonname des Akkords, z. B. 10 → "Bb" in Gm. */
+export const toneNameByPc = (c: Chord): Map<number, string> =>
+  new Map(toneNames(c).map((name, i) => [wrapPc(c.rootPc + (c.type.iv[i] as number)), name]));
 
 const suffix = (c: Chord) => c.type.id.replace('b5', '♭5');
 
