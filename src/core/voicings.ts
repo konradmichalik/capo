@@ -57,6 +57,8 @@ const MAX_FRET = 12;
 /** Fensterbreite in Bünden. Die tatsächliche Spanne zwischen tiefstem und höchstem Bund ist SPAN - 1. */
 const SPAN = 4;
 const LIMIT = 6;
+/** Höchster Bund, den ein Griff erreichen darf: das letzte Fenster beginnt bei MAX_FRET. */
+const TOP_FRET = MAX_FRET + SPAN - 1;
 
 /** Findet spielbare Griffe für jede Stimmung und jeden Akkordtyp, beste zuerst. */
 export function generate(tuning: number[], chord: Chord): Frets[] {
@@ -66,22 +68,32 @@ export function generate(tuning: number[], chord: Chord): Frets[] {
   const fifth = (chord.rootPc + 7) % 12;
   const required = new Set(all);
   if (required.size > n && all.includes(fifth)) required.delete(fifth);
+  let requiredMask = 0;
+  for (const t of required) requiredMask |= 1 << t;
+  const minPlayed = Math.min(n, n >= 6 ? 4 : 3);
   const results = new Map<string, number>();
   const lowest = Math.min(...tuning);
 
-  function score(frets: Frets) {
-    const sound = frets.map((f, i) => (f < 0 ? null : (tuning[i] as number) + f));
-    const played = sound.filter((x): x is number => x !== null);
-    if (played.length < Math.min(n, n >= 6 ? 4 : 3)) return;
-    const pcs = new Set(played.map((x) => x % 12));
-    for (const t of required) if (!pcs.has(t)) return;
-    const fr = frets.filter((f) => f > 0);
-    const spanUsed = fr.length ? Math.max(...fr) - Math.min(...fr) : 0;
-    if (spanUsed > SPAN - 1) return;
+  /** Bewertet einen Griff, dessen tiefster gegriffener Bund lowFret ist (0 = nur Leersaiten). */
+  function score(frets: Frets, lowFret: number, highFret: number) {
+    // Billige Ausschlüsse zuerst, ohne Zwischenarrays
+    let played = 0;
+    let mask = 0;
+    let bassMidi = Number.POSITIVE_INFINITY;
+    for (let i = 0; i < n; i++) {
+      const f = frets[i] as number;
+      if (f < 0) continue;
+      const m = (tuning[i] as number) + f;
+      played++;
+      mask |= 1 << (m % 12);
+      if (m < bassMidi) bassMidi = m;
+    }
+    if (played < minPlayed || (mask & requiredMask) !== requiredMask) return;
     const fg = fingering(frets);
     if (fg.needed > 4) return;
+    const spanUsed = lowFret ? highFret - lowFret : 0;
     let s = 0;
-    const bass = Math.min(...played) % 12;
+    const bass = bassMidi % 12;
     // Quinte im Bass ist ein gängiger Umkehrungsgriff (Open-Tunings), deshalb milder bestraft als jeder andere Ton
     if (bass !== chord.rootPc) s += (n >= 6 ? 8 : 2.5) * (bass === fifth ? 0.45 : 1);
     const first = frets.findIndex((f) => f >= 0);
@@ -92,31 +104,34 @@ export function generate(tuning: number[], chord: Chord): Frets[] {
         s += i > first && i < last ? 12 : (tuning[i] as number) - lowest > 8 && i > first ? 6 : muteCost;
     }
     s += fg.needed * 0.6 + spanUsed * 0.8;
-    const lowFret = fr.length ? Math.min(...fr) : 0;
     s += lowFret * 0.45;
     s += frets.filter((f) => f === 0).length * (lowFret > 3 ? 1.5 : -0.3);
     if (fg.barre) s += 0.8;
-    const key = frets.join(',');
-    const prev = results.get(key);
-    if (prev === undefined || prev > s) results.set(key, s);
+    results.set(frets.join(','), s);
   }
 
-  for (let base = 0; base <= MAX_FRET; base++) {
+  // Jeder Griff wird genau einmal gebaut: im Fenster, dessen erster Bund sein tiefster gegriffener Bund ist.
+  // Griffe nur aus Leersaiten und gedämpften Saiten gehören zum ersten Fenster.
+  const cur = new Array<number>(n);
+  for (let base = 1; base <= TOP_FRET; base++) {
+    const top = Math.min(base + SPAN - 1, TOP_FRET);
     const opts = tuning.map((open) => {
       const o = [-1];
       if (all.includes(open % 12)) o.push(0);
-      for (let f = Math.max(1, base); f < base + SPAN; f++) if (all.includes((open + f) % 12)) o.push(f);
+      for (let f = base; f <= top; f++) if (all.includes((open + f) % 12)) o.push(f);
       return o;
     });
-    const cur = new Array<number>(n);
-    const rec = (i: number) => {
-      if (i === n) return score(cur.slice());
+    const rec = (i: number, low: number, high: number) => {
+      if (i === n) {
+        if (low === base || (low === 0 && base === 1)) score(cur, low, high);
+        return;
+      }
       for (const f of opts[i] as number[]) {
         cur[i] = f;
-        rec(i + 1);
+        rec(i + 1, f > 0 && (low === 0 || f < low) ? f : low, Math.max(f, high));
       }
     };
-    rec(0);
+    rec(0, 0, 0);
   }
   return [...results.entries()]
     .sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1))
