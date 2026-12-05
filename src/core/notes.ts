@@ -13,6 +13,13 @@ export interface Spelling {
   german: boolean;
 }
 
+/** Trennt eine Notenliste an Leerzeichen und Kommas. */
+const tokens = (str: string) =>
+  String(str)
+    .trim()
+    .split(/[\s,]+/)
+    .filter(Boolean);
+
 const NOTE_RE = /^([A-Ga-gHh])([#♯b♭]?)(-?\d)$/;
 const LETTER_RE = /^([A-Ga-gHh])([#♯b♭]?)$/;
 
@@ -31,7 +38,10 @@ export function parseLetter(l: string, accStr: string, german = false): ParsedLe
   return { letter: LETTERS.indexOf(letterName as (typeof LETTERS)[number]), acc };
 }
 
-const wrapPc = (n: number) => ((n % 12) + 12) % 12;
+/** Tonklasse 0 bis 11, auch für negative Werte. */
+export const wrapPc = (n: number) => ((n % 12) + 12) % 12;
+/** Oktave in wissenschaftlicher Notation: MIDI 60 ist C4. */
+export const octaveOf = (midi: number) => Math.floor(midi / 12) - 1;
 export const letterPc = (p: ParsedLetter) => wrapPc((LETTER_PC[p.letter] ?? 0) + p.acc);
 
 export function parseNote(s: string, opts: ParseOptions = {}): number | null {
@@ -43,10 +53,7 @@ export function parseNote(s: string, opts: ParseOptions = {}): number | null {
 }
 
 export function parseTuning(str: string, opts: ParseOptions = {}): number[] | null {
-  const parts = String(str)
-    .trim()
-    .split(/[\s,]+/)
-    .filter(Boolean);
+  const parts = tokens(str);
   if (parts.length < 1 || parts.length > 12) return null;
   const midis = parts.map((p) => parseNote(p, opts));
   const ok = midis.every((m): m is number => m !== null && m >= 12 && m <= 108);
@@ -55,10 +62,7 @@ export function parseTuning(str: string, opts: ParseOptions = {}): number[] | nu
 
 /** Ohne Oktavangabe ("D A D G A D"): Oktaven anhand einer Vorlage raten. */
 export function guessOctaves(str: string, template: number[], opts: ParseOptions = {}): number[] | null {
-  const parts = String(str)
-    .trim()
-    .split(/[\s,]+/)
-    .filter(Boolean);
+  const parts = tokens(str);
   if (parts.length === 0) return null;
   if (parts.every((p) => /\d$/.test(p))) return parseTuning(str, opts);
   const out: number[] = [];
@@ -79,7 +83,7 @@ export function guessOctaves(str: string, template: number[], opts: ParseOptions
 
 /** Interner (englischer) Name einer Tonklasse. */
 export const pcName = (pc: number, flats = false): string => (flats ? FLAT : SHARP)[wrapPc(pc)] as string;
-export const noteName = (midi: number, flats = false) => pcName(midi, flats) + (Math.floor(midi / 12) - 1);
+export const noteName = (midi: number, flats = false) => pcName(midi, flats) + octaveOf(midi);
 export const midiToFreq = (m: number, a4 = 440) => a4 * 2 ** ((m - 69) / 12);
 export const freqToMidi = (f: number, a4 = 440) => 69 + 12 * Math.log2(f / a4);
 

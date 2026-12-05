@@ -1,5 +1,5 @@
 import type { Frets } from '../core';
-import { type Chord, display, fingering, pcLabel, type Spelling, toneNames } from '../core';
+import { type Chord, display, fingering, pcLabel, type Spelling, toneNameByPc } from '../core';
 import { esc } from './dom';
 
 export interface DiagramOptions {
@@ -31,9 +31,7 @@ export function diagramSvg(
   const X = (k: number) => x0 + sp * k;
   const Y = (f: number) => y0 + fh * (f - base) + fh / 2;
   const fg = fingering(frets);
-  const names = new Map(
-    toneNames(chord).map((name, i) => [(chord.rootPc + (chord.type.iv[i] as number)) % 12, name]),
-  );
+  const names = toneNameByPc(chord);
   const toneLabel = (pc: number) => display(names.get(pc) ?? '', spelling.german);
   const desc = frets.map((f) => (f < 0 ? 'x' : f)).join(' ');
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Griffbild, Bünde von tief nach hoch: ${esc(desc)}">`;
