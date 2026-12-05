@@ -73,25 +73,53 @@ export function releaseMic(user: string) {
 
 export interface MicTap {
   analyser: AnalyserNode;
+  /** Begrenzt das Signal vor dem Analyser auf low bis high Hz. Ohne `band` beim Anlegen wirkungslos. */
+  setBand(low: number, high: number): void;
   dispose(): void;
 }
 
-/** Hängt einen Analyser ans laufende Mikrofon. Null, wenn es nicht läuft. */
-export function tapMic(fftSize: number, smoothing = 0): MicTap | null {
+export interface TapOptions {
+  /** Analyser-Größe. Wer sie später selbst setzt, lässt sie weg. */
+  fftSize?: number;
+  smoothing?: number;
+  /** Hoch- und Tiefpass vor dem Analyser: Rumpeln und Rauschen außerhalb des Tonumfangs senken sonst die Clarity. */
+  band?: boolean;
+}
+
+/** Hängt einen Analyser ans laufende Mikrofon, optional über einen Bandpass. Null, wenn es nicht läuft. */
+export function tapMic({ fftSize = 2048, smoothing = 0, band = false }: TapOptions = {}): MicTap | null {
   if (!source) return null;
-  const analyser = audioContext().createAnalyser();
+  const ac = audioContext();
+  const analyser = ac.createAnalyser();
   analyser.fftSize = fftSize;
   analyser.smoothingTimeConstant = smoothing;
   const src = source;
-  src.connect(analyser);
+  let hp: BiquadFilterNode | null = null;
+  let lp: BiquadFilterNode | null = null;
+  if (band) {
+    hp = new BiquadFilterNode(ac, { type: 'highpass', Q: Math.SQRT1_2 });
+    lp = new BiquadFilterNode(ac, { type: 'lowpass', Q: Math.SQRT1_2 });
+    src.connect(hp).connect(lp).connect(analyser);
+  } else {
+    src.connect(analyser);
+  }
+  const head = hp ?? analyser;
   return {
     analyser,
+    setBand(low, high) {
+      if (!hp || !lp) return;
+      const nyquist = ac.sampleRate / 2;
+      hp.frequency.value = low;
+      lp.frequency.value = Math.min(high, nyquist * 0.9);
+    },
     dispose() {
       try {
-        src.disconnect(analyser);
+        src.disconnect(head);
       } catch {
         /* Quelle bereits abgebaut */
       }
+      hp?.disconnect();
+      lp?.disconnect();
     },
   };
 }

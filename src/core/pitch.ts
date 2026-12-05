@@ -6,15 +6,22 @@ export interface PitchResult {
   rms: number;
 }
 
-/** Tonhöhenerkennung nach McLeod (MPM) auf einem Zeitsignal. */
-export function mpm(buf: Float32Array, sr: number, minF: number, maxF: number): PitchResult {
+let scratch = new Float32Array(0);
+
+/**
+ * Tonhöhenerkennung nach McLeod (MPM) auf einem Zeitsignal.
+ * Liegt der Pegel unter minRms, endet die Analyse vor der teuren Autokorrelation.
+ */
+export function mpm(buf: Float32Array, sr: number, minF: number, maxF: number, minRms = 0): PitchResult {
   const n = buf.length;
   const maxLag = Math.min(n - 2, Math.ceil(sr / minF));
   const minLag = Math.max(2, Math.floor(sr / maxF));
   let rms = 0;
   for (let i = 0; i < n; i++) rms += (buf[i] as number) ** 2;
   rms = Math.sqrt(rms / n);
-  const nsdf = new Float32Array(maxLag + 2);
+  if (rms < minRms) return { freq: 0, clarity: 0, rms };
+  if (scratch.length < maxLag + 2) scratch = new Float32Array(maxLag + 2);
+  const nsdf = scratch;
   let m = 2 * rms * rms * n;
   for (let tau = 0; tau <= maxLag + 1; tau++) {
     let acf = 0;
@@ -40,8 +47,9 @@ export function mpm(buf: Float32Array, sr: number, minF: number, maxF: number): 
     if (bi > 0) peaks.push(bi);
     while (pos <= maxLag && at(pos) <= 0) pos++;
   }
-  const cands = peaks.filter((p) => p >= minLag);
-  const k = cands.find((p) => at(p) >= 0.88 * Math.max(...cands.map(at)));
+  let top = 0;
+  for (const p of peaks) if (p >= minLag && at(p) > top) top = at(p);
+  const k = peaks.find((p) => p >= minLag && at(p) >= 0.88 * top);
   if (k === undefined) return { freq: 0, clarity: 0, rms };
   const a = at(k - 1);
   const b = at(k);
@@ -67,7 +75,7 @@ export function analysisPlan(tuning: number[], sr: number, a4 = 440): AnalysisPl
   const hi = midiToFreq(Math.max(...tuning), a4);
   const minF = lo * 0.7;
   const maxF = hi * 1.6;
-  const decimate = Math.max(1, Math.floor(sr / (maxF * 120)));
+  const decimate = Math.max(1, Math.floor(sr / (maxF * 40)));
   const esr = sr / decimate;
   let n = 512;
   while (n < 2.5 * (esr / minF)) n *= 2;

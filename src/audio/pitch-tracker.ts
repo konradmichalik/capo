@@ -1,12 +1,19 @@
 import { type AnalysisPlan, analysisPlan, decimateInto, freqToMidi, mpm } from '../core';
+import type { MicTap } from './mic';
 
 export type PitchReading =
   | { kind: 'pitch'; midi: number; freq: number }
   | { kind: 'idle' }
   | { kind: 'none' };
 
-const MIN_RMS = 0.006;
+/** Nur ein Boden gegen digitale Stille (−60 dBFS). Ob ein Ton vorliegt, entscheidet die Clarity. */
+const MIN_RMS = 0.001;
+/** Schwelle, um einen neuen Ton zu erfassen. */
 const MIN_CLARITY = 0.86;
+/** Niedrigere Schwelle, solange ein Ton verfolgt wird, damit eine ausklingende Saite nicht abreißt. */
+const HOLD_CLARITY = 0.8;
+/** Tiefpass bei einem Vielfachen der höchsten erwarteten Frequenz: genug Obertöne, aber kein Rauschen darüber. */
+const LOWPASS_FACTOR = 4;
 const SILENT_POLLS_UNTIL_IDLE = 12;
 const MIN_INTERVAL_MS = 35;
 
@@ -22,12 +29,15 @@ export class PitchTracker {
   private last = 0;
   private signal = false;
 
+  private readonly analyser: AnalyserNode;
+
   constructor(
-    private readonly analyser: AnalyserNode,
+    private readonly tap: MicTap,
     tuning: number[],
     private a4: number,
   ) {
-    this.plan = analysisPlan(tuning, analyser.context.sampleRate, a4);
+    this.analyser = tap.analyser;
+    this.plan = analysisPlan(tuning, this.analyser.context.sampleRate, a4);
     this.raw = new Float32Array(0);
     this.buf = new Float32Array(0);
     this.apply();
@@ -41,6 +51,7 @@ export class PitchTracker {
 
   private apply() {
     this.analyser.fftSize = this.plan.fftSize;
+    this.tap.setBand(this.plan.minF, this.plan.maxF * LOWPASS_FACTOR);
     this.raw = new Float32Array(this.plan.fftSize);
     this.buf = new Float32Array(this.plan.n);
     this.reset();
@@ -58,8 +69,8 @@ export class PitchTracker {
     this.last = now;
     this.analyser.getFloatTimeDomainData(this.raw);
     decimateInto(this.raw, this.buf, this.plan.decimate);
-    const r = mpm(this.buf, this.plan.esr, this.plan.minF, this.plan.maxF);
-    if (r.rms < MIN_RMS || r.clarity < MIN_CLARITY || !r.freq) {
+    const r = mpm(this.buf, this.plan.esr, this.plan.minF, this.plan.maxF, MIN_RMS);
+    if (r.clarity < (this.signal ? HOLD_CLARITY : MIN_CLARITY) || !r.freq) {
       if (++this.silent > SILENT_POLLS_UNTIL_IDLE && this.signal) {
         this.reset();
         return { kind: 'idle' };

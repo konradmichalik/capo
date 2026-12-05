@@ -283,12 +283,12 @@ export function createTuner(store: Store) {
         return { ok: false, reason: 'cancelled' };
       }
       if (!res.ok) return res;
-      tap = tapMic(2048);
+      tap = tapMic({ band: true });
       if (!tap) {
         releaseMic(OWNER);
         return { ok: false, reason: 'failed' };
       }
-      tracker = new PitchTracker(tap.analyser, midis(), state().a4);
+      tracker = new PitchTracker(tap, midis(), state().a4);
       active = true;
       view.classList.add('listening');
       wantWake(OWNER);

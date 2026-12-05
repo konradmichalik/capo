@@ -161,7 +161,7 @@ export function createChords(store: Store) {
       $('listen').hidden = false;
       return;
     }
-    earTap = tapMic(EAR_FFT, 0.55);
+    earTap = tapMic({ fftSize: EAR_FFT, smoothing: 0.55 });
     if (!earTap) {
       releaseMic(EAR_OWNER);
       return;
