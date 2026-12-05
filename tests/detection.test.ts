@@ -117,6 +117,85 @@ describe('Tonhöhe (MPM)', () => {
   );
 });
 
+/** Reproduzierbares, annähernd normalverteiltes Rauschen. */
+function noise(seed: number) {
+  let x = seed;
+  const u = () => {
+    x = (x * 1664525 + 1013904223) >>> 0;
+    return x / 2 ** 32 - 0.5;
+  };
+  return () => (u() + u() + u() + u()) * Math.sqrt(3);
+}
+
+const dbfs = (db: number) => 10 ** (db / 20);
+
+describe('Empfindlichkeit', () => {
+  const sr = 48000;
+  const median = (a: number[]) => [...a].sort((x, y) => x - y)[a.length >> 1] as number;
+
+  it.each(['guitar', 'ukulele', 'bass'])(
+    'erkennt leise Saiten (−54 dBFS) über Grundrauschen (−70 dBFS): %s',
+    (id) => {
+      const inst = INSTRUMENTS.find((i) => i.id === id) as (typeof INSTRUMENTS)[number];
+      const tun = parseTuning((inst.tunings[0] as { notes: string }).notes) as number[];
+      const plan = analysisPlan(tun, sr);
+      const rnd = noise(11);
+      for (const m of tun) {
+        const f = midiToFreq(m);
+        const readings: number[] = [];
+        for (let k = 0; k < 5; k++) {
+          const raw = new Float32Array(plan.fftSize);
+          let power = 0;
+          for (let i = 0; i < raw.length; i++) {
+            const t = (2 * Math.PI * f * (i + k * 1000)) / sr;
+            raw[i] = Math.sin(t) + 0.5 * Math.sin(2 * t) + 0.3 * Math.sin(3 * t);
+            power += (raw[i] as number) ** 2;
+          }
+          const gain = dbfs(-54) / Math.sqrt(power / raw.length);
+          for (let i = 0; i < raw.length; i++) raw[i] = (raw[i] as number) * gain + rnd() * dbfs(-70);
+          const r = mpm(
+            decimateInto(raw, new Float32Array(plan.n), plan.decimate),
+            plan.esr,
+            plan.minF,
+            plan.maxF,
+            0.001,
+          );
+          if (r.clarity > 0.86) readings.push(r.freq);
+        }
+        expect(readings.length, noteName(m)).toBeGreaterThanOrEqual(4);
+        expect(Math.abs(1200 * Math.log2(median(readings) / f)), noteName(m)).toBeLessThan(3);
+      }
+    },
+  );
+
+  it('meldet bei reinem Rauschen keinen Ton', () => {
+    const rnd = noise(3);
+    for (const inst of INSTRUMENTS) {
+      for (const t of inst.tunings) {
+        const plan = analysisPlan(parseTuning(t.notes) as number[], sr);
+        for (const db of [-60, -50, -40]) {
+          const raw = new Float32Array(plan.fftSize).map(() => rnd() * dbfs(db));
+          const r = mpm(
+            decimateInto(raw, new Float32Array(plan.n), plan.decimate),
+            plan.esr,
+            plan.minF,
+            plan.maxF,
+            0.001,
+          );
+          expect(r.clarity, `${t.id} ${db} dBFS`).toBeLessThan(0.86);
+        }
+      }
+    }
+  });
+
+  it('bricht bei Stille vor der Analyse ab', () => {
+    const buf = new Float32Array(1024).map((_, i) => 0.0005 * Math.sin(i / 5));
+    const r = mpm(buf, sr, 60, 600, 0.001);
+    expect(r).toEqual({ freq: 0, clarity: 0, rms: expect.closeTo(0.0005 / Math.SQRT2, 5) });
+    expect(mpm(buf, sr, 60, 600).clarity).toBeGreaterThan(0.86);
+  });
+});
+
 describe('Akkorderkennung', () => {
   it('erkennt mindestens 90 % der kuratierten Gitarren- und Ukulele-Griffe', () => {
     const detectable = new Set(['', 'm', '7', 'm7', 'maj7', 'sus4', 'sus2', 'dim', '5']);
