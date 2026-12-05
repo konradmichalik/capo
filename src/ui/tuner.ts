@@ -2,7 +2,7 @@ import { acquireMic, type MicResult, type MicTap, releaseMic, tapMic } from '../
 import { PitchTracker } from '../audio/pitch-tracker';
 import { isSounding, pluck } from '../audio/synth';
 import { dropWake, wantWake } from '../audio/wake';
-import { midiToFreq, pcLabel, type Spelling } from '../core';
+import { midiToFreq, octaveOf, pcLabel, type Spelling } from '../core';
 import type { Store } from '../state/store';
 import { $, esc, icon, prefersReducedMotion } from './dom';
 import { midisOf, notesLabel, spellingOf, tuningOf } from './selectors';
@@ -88,7 +88,7 @@ export function createTuner(store: Store) {
       btn.setAttribute('aria-pressed', String(locked === i));
       btn.setAttribute(
         'aria-label',
-        `Saite ${names[i]}${Math.floor(midi / 12) - 1}${tuned.has(i) ? ', gestimmt' : ''}${locked === i ? ', fixiert' : ''}`,
+        `Saite ${names[i]}${octaveOf(midi)}${tuned.has(i) ? ', gestimmt' : ''}${locked === i ? ', fixiert' : ''}`,
       );
     });
     keys.style.flexDirection = state().lefty ? 'row-reverse' : 'row';
@@ -133,7 +133,7 @@ export function createTuner(store: Store) {
       if (n === null) return 'Alle Saiten gestimmt, viel Spaß!';
       return `Weiter mit der ${label((strings[n] as number) % 12)}-Saite`;
     }
-    if (far) return `Weit daneben, Ziel ist ${label(ref % 12)}${Math.floor(ref / 12) - 1}`;
+    if (far) return `Weit daneben, Ziel ist ${label(ref % 12)}${octaveOf(ref)}`;
     const dir = c > 0 ? 'hoch' : 'tief';
     const act = c > 0 ? 'lockern' : 'spannen';
     return Math.abs(c) > 20 ? `Zu ${dir}, Saite ${act}` : `Etwas zu ${dir}, leicht ${act}`;
@@ -207,7 +207,7 @@ export function createTuner(store: Store) {
     }
     view.classList.remove('idle');
     setText('noteL', label(shownNote % 12));
-    setText('noteO', String(Math.floor(shownNote / 12) - 1));
+    setText('noteO', String(octaveOf(shownNote)));
     const c = Math.round(cents);
     setText('cents', Math.abs(c) <= 1 ? '±0 ct' : `${c > 0 ? '+' : '−'}${Math.abs(c)} ct`);
     setText('hz', `${freq.toFixed(1).replace('.', ',')} Hz`);
@@ -233,7 +233,7 @@ export function createTuner(store: Store) {
     }
     const msg = message(cents, far, ref);
     setText('msg', msg);
-    announce(`${label(shownNote % 12)}${Math.floor(shownNote / 12) - 1}: ${msg}`, now);
+    announce(`${label(shownNote % 12)}${octaveOf(shownNote)}: ${msg}`, now);
   }
 
   function resetTuning() {

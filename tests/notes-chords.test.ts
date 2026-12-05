@@ -7,10 +7,14 @@ import {
   guessOctaves,
   internalSymbol,
   intervalNames,
+  noteName,
+  octaveOf,
   parseChord,
   parseNote,
   parseTuning,
+  toneNameByPc,
   toneNames,
+  wrapPc,
 } from '../src/core';
 
 const chord = (s: string, german = false) => {
@@ -20,6 +24,14 @@ const chord = (s: string, german = false) => {
 };
 
 describe('Notennamen', () => {
+  it('Tonklasse und Oktave', () => {
+    expect(wrapPc(-1)).toBe(11);
+    expect(wrapPc(26)).toBe(2);
+    expect(octaveOf(60)).toBe(4);
+    expect(octaveOf(23)).toBe(0);
+    expect(noteName(40)).toBe('E2');
+  });
+
   it('liest Standardnoten und H', () => {
     expect(parseNote('A4')).toBe(69);
     expect(parseNote('H2')).toBe(parseNote('B2'));
@@ -108,6 +120,12 @@ describe('Tonschreibweise', () => {
     ['D9', ['D', 'F#', 'A', 'C', 'E']],
   ])('%s', (sym, tones) => {
     expect(toneNames(chord(sym))).toEqual(tones);
+  });
+
+  it('ordnet Tonnamen ihrer Tonklasse zu, auch über die Oktave hinaus (None)', () => {
+    expect(toneNameByPc(chord('Gm')).get(10)).toBe('Bb');
+    expect(toneNameByPc(chord('D9')).get(4)).toBe('E');
+    expect(toneNameByPc(chord('Faug')).get(1)).toBe('C#');
   });
 
   it('benennt Dim7 mit verminderter Septime', () => {
