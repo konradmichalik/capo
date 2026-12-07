@@ -99,6 +99,11 @@
 .idle .needle {
   opacity: 0.25;
 }
+.held .note,
+.held .meas,
+.held .needle {
+  opacity: 0.6;
+}
 .needle path {
   stroke: var(--signal);
 }

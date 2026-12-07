@@ -15,6 +15,16 @@ export const onMicLost = (fn: () => void) => {
   return () => lostListeners.delete(fn);
 };
 
+/** Hat der Browser die Freigabe dauerhaft gespeichert? Ohne Permissions API gilt: nein. */
+export async function micAllowed(): Promise<boolean> {
+  try {
+    const status = await navigator.permissions.query({ name: 'microphone' });
+    return status.state === 'granted';
+  } catch {
+    return false;
+  }
+}
+
 function teardown() {
   source?.disconnect();
   source = null;
@@ -26,7 +36,8 @@ async function open(): Promise<MicResult> {
   if (!navigator.mediaDevices?.getUserMedia) return { ok: false, reason: 'unsupported' };
   try {
     const ac = audioContext();
-    await ac.resume();
+    // Nicht abwarten: Ohne Nutzergeste bleibt resume() hängen, app.ts setzt es beim ersten Tipp fort
+    ac.resume().catch(() => undefined);
     // Ohne Entzerrung und Rauschfilter, sonst verfälscht der Browser den Ton
     const s = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },

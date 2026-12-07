@@ -1,3 +1,4 @@
+import { existingContext } from '../audio/context';
 import { acquireMic, type MicResult, type MicTap, releaseMic, tapMic } from '../audio/mic';
 import { PitchTracker } from '../audio/pitch-tracker';
 import { isSounding, pluck } from '../audio/synth';
@@ -34,7 +35,9 @@ export function createTuner(store: Store) {
   let epoch = 0;
   let lastSpoken = '';
   let lastSpokenAt = 0;
+  let asleep = false;
   const reduced = prefersReducedMotion();
+  const isAsleep = () => existingContext()?.state === 'suspended';
 
   const state = () => store.get();
   // Pro Frame gebraucht, ändern sich aber nur mit den Einstellungen: reset() und refresh() leiten sie neu ab
@@ -139,9 +142,18 @@ export function createTuner(store: Store) {
     return Math.abs(c) > 20 ? `Zu ${dir}, Saite ${act}` : `Etwas zu ${dir}, leicht ${act}`;
   }
 
+  /** Ton verklungen: letzte Messung stehen lassen, damit man in Ruhe ablesen kann, ob es zu hoch oder zu tief war. */
+  function hold() {
+    view.classList.add('held');
+    okSince = 0;
+    hasSignal = false;
+    renderKeys();
+  }
+
   function showIdle() {
+    asleep = isAsleep();
     view.classList.add('idle');
-    view.classList.remove('ok');
+    view.classList.remove('ok', 'held');
     $('badge').classList.remove('on');
     okSince = 0;
     wantCents = 0;
@@ -153,9 +165,11 @@ export function createTuner(store: Store) {
       'msg',
       !active
         ? 'Mikrofon ist aus'
-        : chromatic || n === null
-          ? 'Zupf eine Saite'
-          : `Zupf die ${label((strings[n] as number) % 12)}-Saite`,
+        : asleep
+          ? 'Tippe einmal auf den Bildschirm, dann zupfen'
+          : chromatic || n === null
+            ? 'Zupf eine Saite'
+            : `Zupf die ${label((strings[n] as number) % 12)}-Saite`,
     );
     setText('noteL', '–');
     setText('noteO', '');
@@ -205,7 +219,7 @@ export function createTuner(store: Store) {
       $('badge').classList.remove('on');
       renderKeys();
     }
-    view.classList.remove('idle');
+    view.classList.remove('idle', 'held');
     setText('noteL', label(shownNote % 12));
     setText('noteO', String(octaveOf(shownNote)));
     const c = Math.round(cents);
@@ -333,7 +347,9 @@ export function createTuner(store: Store) {
         } else {
           const r = tracker.poll(t);
           if (r.kind === 'pitch') show(r.midi, r.freq, t);
-          else if (r.kind === 'idle' && hasSignal) showIdle();
+          else if (r.kind === 'idle' && hasSignal) hold();
+          // Der Browser hat den Ton erst nach der ersten Berührung freigegeben: Hinweis aktualisieren
+          if (!hasSignal && asleep !== isAsleep()) showIdle();
         }
       }
       const dt = Math.min(0.05, (t - lastT) / 1000 || 0.016);
