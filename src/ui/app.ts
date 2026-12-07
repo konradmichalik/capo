@@ -1,5 +1,5 @@
 import { existingContext } from '../audio/context';
-import { type MicFailure, onMicLost } from '../audio/mic';
+import { type MicFailure, micAllowed, onMicLost } from '../audio/mic';
 import { createStore } from '../state/store';
 import { createChords } from './chords';
 import { $ } from './dom';
@@ -64,6 +64,7 @@ export function startApp() {
   }
 
   async function enterTuner() {
+    micGranted ||= await micAllowed();
     if (!micGranted) return showStart();
     const res = await tuner.activate();
     if (!res.ok && res.reason === 'cancelled') return;
@@ -114,6 +115,10 @@ export function startApp() {
     location.hash = '#akkorde';
   });
   addEventListener('hashchange', route);
+  // Startet das Mikrofon ohne Startdialog, lässt der Browser den Ton erst nach der ersten Berührung laufen
+  for (const ev of ['pointerdown', 'keydown']) {
+    document.addEventListener(ev, () => void existingContext()?.resume(), { capture: true });
+  }
 
   // App im Hintergrund: Mikrofon und Takt stoppen, Audio-Uhr anhalten. Beim Zurückkehren startet der Tuner von selbst.
   document.addEventListener('visibilitychange', () => {
