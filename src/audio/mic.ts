@@ -15,7 +15,7 @@ export const onMicLost = (fn: () => void) => {
   return () => lostListeners.delete(fn);
 };
 
-/** Hat der Browser die Freigabe dauerhaft gespeichert? Ohne Permissions API gilt: nein. */
+/** Hat der Browser die Freigabe schon erteilt, ohne zu fragen? Ohne Permissions API gilt: nein. */
 export async function micAllowed(): Promise<boolean> {
   try {
     const status = await navigator.permissions.query({ name: 'microphone' });
