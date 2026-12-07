@@ -65,6 +65,8 @@ export function startApp() {
 
   async function enterTuner() {
     micGranted ||= await micAllowed();
+    // Während der Abfrage kann der Tab gewechselt oder die App in den Hintergrund gegangen sein
+    if (tabOf() !== 'stimmen' || document.hidden) return;
     if (!micGranted) return showStart();
     const res = await tuner.activate();
     if (!res.ok && res.reason === 'cancelled') return;

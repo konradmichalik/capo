@@ -99,11 +99,6 @@
 .idle .needle {
   opacity: 0.25;
 }
-.held .note,
-.held .meas,
-.held .needle {
-  opacity: 0.6;
-}
 .needle path {
   stroke: var(--signal);
 }
@@ -115,6 +110,19 @@
 }
 .ok .needle circle {
   fill: var(--ok);
+}
+/* Gehaltene Messung: Farbe statt Deckkraft, sonst fällt der Kontrast von Hz und Cent unter 4,5:1 */
+.held .note {
+  opacity: 0.85;
+}
+.held .meas .c {
+  color: var(--ink2);
+}
+.held .needle path {
+  stroke: var(--ink2);
+}
+.held .needle circle {
+  fill: var(--ink2);
 }
 .keys {
   display: flex;

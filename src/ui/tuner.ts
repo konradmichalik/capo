@@ -38,6 +38,7 @@ export function createTuner(store: Store) {
   let asleep = false;
   const reduced = prefersReducedMotion();
   const isAsleep = () => existingContext()?.state === 'suspended';
+  const isHeld = () => view.classList.contains('held');
 
   const state = () => store.get();
   // Pro Frame gebraucht, ändern sich aber nur mit den Einstellungen: reset() und refresh() leiten sie neu ab
@@ -145,6 +146,9 @@ export function createTuner(store: Store) {
   /** Ton verklungen: letzte Messung stehen lassen, damit man in Ruhe ablesen kann, ob es zu hoch oder zu tief war. */
   function hold() {
     view.classList.add('held');
+    view.classList.remove('ok');
+    $('badge').classList.remove('on');
+    setText('msg', `Letzte Messung: ${$('msg').textContent}`);
     okSince = 0;
     hasSignal = false;
     renderKeys();
@@ -161,16 +165,16 @@ export function createTuner(store: Store) {
     hasSignal = false;
     const n = nextUntuned();
     const chromatic = state().chromatic;
-    setText(
-      'msg',
-      !active
-        ? 'Mikrofon ist aus'
-        : asleep
-          ? 'Tippe einmal auf den Bildschirm, dann zupfen'
-          : chromatic || n === null
-            ? 'Zupf eine Saite'
-            : `Zupf die ${label((strings[n] as number) % 12)}-Saite`,
-    );
+    const hint = !active
+      ? 'Mikrofon ist aus'
+      : asleep
+        ? 'Tippe einmal auf den Bildschirm, dann zupfen'
+        : chromatic || n === null
+          ? 'Zupf eine Saite'
+          : `Zupf die ${label((strings[n] as number) % 12)}-Saite`;
+    setText('msg', hint);
+    // #msg ist keine Live-Region: der Hinweis zum Antippen muss Screenreader über #sr erreichen
+    if (asleep) setText('sr', hint);
     setText('noteL', '–');
     setText('noteO', '');
     setText('cents', '');
@@ -349,7 +353,7 @@ export function createTuner(store: Store) {
           if (r.kind === 'pitch') show(r.midi, r.freq, t);
           else if (r.kind === 'idle' && hasSignal) hold();
           // Der Browser hat den Ton erst nach der ersten Berührung freigegeben: Hinweis aktualisieren
-          if (!hasSignal && asleep !== isAsleep()) showIdle();
+          if (!hasSignal && !isHeld() && asleep !== isAsleep()) showIdle();
         }
       }
       const dt = Math.min(0.05, (t - lastT) / 1000 || 0.016);
@@ -372,6 +376,8 @@ export function createTuner(store: Store) {
     /** Nur Beschriftungen und Spiegelung neu zeichnen. */
     refresh() {
       sync();
+      // Eine stehengebliebene Messung passt nicht mehr zur geänderten Schreibweise, Stimmung oder zum Modus
+      if (isHeld()) showIdle();
       renderHeader();
       renderKeys();
       renderMode();
