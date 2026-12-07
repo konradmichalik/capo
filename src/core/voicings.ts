@@ -57,7 +57,7 @@ const MAX_FRET = 12;
 /** Fensterbreite in Bünden. Die tatsächliche Spanne zwischen tiefstem und höchstem Bund ist SPAN - 1. */
 const SPAN = 4;
 const LIMIT = 6;
-/** Höchster Bund, den ein Griff erreichen darf: das letzte Fenster beginnt bei MAX_FRET. */
+/** Höchster Bund eines Griffs: das letzte Fenster beginnt bei MAX_FRET und reicht SPAN - 1 Bünde darüber hinaus. */
 const TOP_FRET = MAX_FRET + SPAN - 1;
 
 /** Findet spielbare Griffe für jede Stimmung und jeden Akkordtyp, beste zuerst. */

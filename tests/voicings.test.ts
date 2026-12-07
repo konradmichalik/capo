@@ -108,3 +108,43 @@ describe('Vollständigkeit', () => {
     expect(chordTones(c)).toEqual([9, 0, 4]);
   });
 });
+
+describe('Generator, Ausgabe unverändert', () => {
+  // Von main vor dem Umbau übernommen. Enthält bewusst Griffe ab Bund 13 (Fenster bei MAX_FRET reicht bis Bund 15).
+  const pinned: [string, string, string, string[]][] = [
+    [
+      'E2 A2 D3 G3 B3 E4',
+      'F',
+      'm',
+      ['1.3.3.1.1.1', '1.3.3.1.1.4', 'x.x.3.1.1.1', 'x.x.3.1.1.4', '13.15.15.13.13.13', 'x.3.3.1.1.1'],
+    ],
+    [
+      'E2 A2 D3 G3 B3 E4',
+      'F',
+      '7',
+      ['1.3.1.2.1.1', '1.3.1.2.4.1', '1.0.1.2.1.x', 'x.x.3.5.4.5', 'x.8.10.8.10.8', '13.15.13.14.13.13'],
+    ],
+    ['G4 C4 E4 A4', 'F', 'm', ['1.0.1.3', '5.5.4.3', '1.0.1.x', '5.8.8.8', '10.8.8.8', '13.12.13.11']],
+    ['E1 A1 D2 G2', 'F', 'm', ['1.3.3.1', '4.3.3.1', '4.3.3.5', '8.8.6.5', '13.11.10.13', '13.11.10.10']],
+    [
+      'D2 G2 D3 G3 B3 D4',
+      'G',
+      '',
+      ['x.0.0.0.0.0', '0.0.0.0.0.0', '5.0.0.4.3.0', '5.4.0.0.3.0', 'x.0.0.4.3.0', '5.0.0.4.3.5'],
+    ],
+    [
+      'D2 A2 D3 G3 B3 E4',
+      'Bb',
+      'maj7',
+      ['x.1.0.2.3.1', '3.0.0.3.3.1', 'x.1.3.2.3.1', '3.0.0.3.3.5', '8.8.8.10.10.10', '3.0.0.3.3.6'],
+    ],
+  ];
+
+  it.each(pinned)('%s %s%s', (notes, root, id, expected) => {
+    const type = CHORD_TYPES.find((t) => t.id === id) as (typeof CHORD_TYPES)[number];
+    const got = generate(tuning(notes), makeChord(root, type)).map((f) =>
+      f.map((x) => (x < 0 ? 'x' : x)).join('.'),
+    );
+    expect(got).toEqual(expected);
+  });
+});
